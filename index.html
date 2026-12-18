@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocas, pero decisivas · Viajar con hijos</title>
+  <meta name="description" content="Las familias con hijos son un nicho. Qué valen para un hotel de playa y cuándo hay que ir a buscarlas.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --acc: #E8590C;   /* con hijos: el único color con intención */
+      --gris: #9AA1AB;  /* sin hijos: contexto */
+      --tinta: #1F2430; /* texto */
+      --suave: #5B6170; /* texto secundario */
+      --fondo: #FBFAF7;
+      --linea: #E6E3DC;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: Inter, system-ui, sans-serif; background: var(--fondo); color: var(--tinta); }
+    .acc { color: var(--acc); }
+    .kicker { font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--suave); }
+    .chart { min-height: 120px; }
+    .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart text { font-family: Inter, system-ui, sans-serif; fill: var(--tinta); }
+    .axis text { fill: var(--suave); font-size: 12px; }
+    .axis path, .axis line { stroke: var(--linea); }
+    .grid line { stroke: var(--linea); }
+    .grid path { display: none; }
+    .nota { font-size: .8rem; color: var(--suave); }
+    .chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--suave); }
+    .chip i { width: .8rem; height: .8rem; border-radius: 3px; display: inline-block; }
+    .btn { border: 1px solid var(--linea); padding: .3rem .8rem; border-radius: 999px; font-size: .85rem; color: var(--suave); background: #fff; }
+    .btn[aria-pressed="true"] { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+    #tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid var(--linea); border-radius: 8px;
+           padding: .5rem .7rem; font-size: .8rem; line-height: 1.35; box-shadow: 0 6px 20px rgba(0,0,0,.08); opacity: 0;
+           transition: opacity .12s; z-index: 50; max-width: 240px; }
+    .big { font-size: clamp(4rem, 14vw, 9rem); line-height: .9; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .stat { font-size: clamp(2rem, 6vw, 3rem); font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .b3stats .stat { font-size: clamp(1.6rem, 4vw, 2.2rem); white-space: nowrap; }
+    details summary { cursor: pointer; }
+    table.datos { font-size: .8rem; border-collapse: collapse; margin-top: .5rem; }
+    table.datos td, table.datos th { border-bottom: 1px solid var(--linea); padding: .2rem .6rem; text-align: right; }
+    table.datos th:first-child, table.datos td:first-child { text-align: left; }
+    .nicho { display: inline-block; border: 1.5px solid var(--acc); color: var(--acc); border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; font-weight: 600; letter-spacing: .04em; }
+    /* Aparición al hacer scroll (solo si hay JS y no se pide movimiento reducido) */
+    .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+    .js .reveal.in { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
+    .scroll-hint { animation: bob 1.8s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(6px); } }
+  </style>
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <div id="tip" role="status" aria-live="polite"></div>
+
+  <!-- Portada -->
+  <header class="min-h-screen flex flex-col justify-center px-6 md:px-16 max-w-5xl mx-auto">
+    <p class="kicker reveal">Resort Hotel · Algarve · 2015–2017</p>
+    <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mt-4 leading-[1.02] reveal">
+      Pocas, pero <span class="acc">decisivas</span>
+    </h1>
+    <p class="text-xl md:text-2xl mt-6 max-w-2xl reveal" style="color:var(--suave)">
+      Las familias con hijos son un nicho. Pero un nicho que se puede liderar: qué valen para un hotel de playa y cuándo hay que ir a buscarlas.
+    </p>
+    <p class="mt-10 chip reveal"><i style="background:var(--acc)"></i>Con hijos &nbsp;&nbsp;<i style="background:var(--gris)"></i>Sin hijos</p>
+    <a href="#b1" class="mt-16 nota scroll-hint inline-block w-max">↓ Desliza para empezar</a>
+  </header>
+
+  <main>
+    <!-- Bloque 1 -->
+    <section id="b1" class="min-h-screen flex flex-col justify-center px-6 md:px-16 py-20 max-w-5xl mx-auto">
+      <p class="kicker">1 · Cuánto pesan</p>
+      <h2 class="text-3xl md:text-5xl font-bold mt-3 leading-tight">Las familias son un nicho: 1 de cada 13 reservas. Pero en el Resort traen <span class="acc">1 de cada 7 euros</span>.</h2>
+      <div class="mt-10 flex flex-col md:flex-row md:items-end gap-6 md:gap-12">
+        <div><span class="nicho">Nicho</span><div class="big acc mt-3"><span class="cnt" data-to="7.9" data-dec="1">7,9</span> %</div><p class="nota mt-2">de las reservas de los dos hoteles llevan niños o bebés</p></div>
+        <p class="text-lg max-w-md">No van a llenar el hotel, y no hace falta. Cuando miramos <b>lo que pagan</b> en el hotel de playa, su peso casi se duplica. Ningún hotel necesita a todas las familias: le basta con ser <b>su</b> hotel.</p>
+      </div>
+      <div class="chart mt-10" id="c1"></div>
+      <p class="nota mt-3">Fuente: Hotel booking demand (Antonio et al., 2019). Reservas: todas, n = 117.395. Resort: estancias no canceladas, n = 28.269. Ingreso = precio medio diario × noches (por habitación, sin costes).</p>
+      <p class="text-lg mt-10 max-w-2xl" style="color:var(--suave)">Pero ese peso no se reparte igual a lo largo del año: se concentra en unas pocas semanas.</p>
+    </section>
+
+    <!-- Bloque 2 -->
+    <section id="b2" class="min-h-screen flex flex-col justify-center px-6 md:px-16 py-20 max-w-5xl mx-auto">
+      <p class="kicker">2 · Cuándo vienen</p>
+      <h2 class="text-3xl md:text-5xl font-bold mt-3 leading-tight">En julio y agosto llegan <span class="acc">más de un tercio</span> de las familias del año. Los demás clientes se reparten casi por igual.</h2>
+      <p class="text-lg mt-6 max-w-2xl">No es una preferencia: es el <b>calendario escolar</b>. Y precisamente por eso es predecible, año tras año.</p>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <span class="nota">Periodo:</span>
+        <button class="btn" data-p="2016" aria-pressed="true">2016 (año completo)</button>
+        <button class="btn" data-p="all" aria-pressed="false">Jul 2015 – Ago 2017</button>
+      </div>
+      <div class="chart mt-6" id="c2"></div>
+      <p class="nota mt-3" id="c2-nota"></p>
+      <div class="mt-10 grid sm:grid-cols-2 gap-6 max-w-3xl">
+        <div><div class="stat acc"><span class="cnt" data-to="19.7" data-dec="1">19,7</span> %</div><p class="nota mt-1">de las estancias del Resort en agosto son de familias…</p></div>
+        <div><div class="stat acc"><span class="cnt" data-to="23.6" data-dec="1">23,6</span> %</div><p class="nota mt-1">…y dejan casi 1 de cada 4 euros que ingresa el hotel ese mes.</p></div>
+      </div>
+      <p class="text-lg mt-10 max-w-2xl" style="color:var(--suave)">El nicho tiene fecha. Si sabemos cuándo viene, la siguiente pregunta es cuánto vale.</p>
+    </section>
+
+    <!-- Bloque 3 -->
+    <section id="b3" class="min-h-screen flex flex-col justify-center px-6 md:px-16 py-20 max-w-5xl mx-auto">
+      <p class="kicker">3 · Cuánto valen</p>
+      <h2 class="text-3xl md:text-5xl font-bold mt-3 leading-tight">En verano, una única estancia familiar deja <span class="acc"><span class="cnt" data-to="979">979</span> €</span> frente a 724 €: un 35 % más.</h2>
+      <p class="text-lg mt-6 max-w-2xl">Ingreso típico (mediana) por estancia en el Resort, según el mes de llegada. La diferencia es mayor justo cuando el hotel está lleno.</p>
+      <div class="chart mt-8" id="c3"></div>
+      <p class="nota mt-3">Fuente: Resort Hotel, estancias no canceladas (con hijos n = 2.490; sin hijos n = 25.779). Ingreso por habitación, no beneficio: el conjunto no incluye costes.</p>
+      <div class="mt-10 grid sm:grid-cols-3 gap-6 b3stats">
+        <div><div class="stat"><span class="acc cnt" data-to="3.4" data-dec="1">3,4</span> <span style="color:var(--gris)">vs <span class="cnt" data-to="2.0" data-dec="1">2,0</span></span></div><p class="nota mt-1">personas por habitación en julio–agosto. Esta es la explicación.</p></div>
+        <div><div class="stat"><span class="acc"><span class="cnt" data-to="145">145</span> €</span> <span style="color:var(--gris)">vs <span class="cnt" data-to="91">91</span> €</span></div><p class="nota mt-1">precio mediano por noche (dos hoteles, 2015–2017).</p></div>
+        <div><div class="stat"><span class="acc"><span class="cnt" data-to="44">44</span> €</span> <span style="color:var(--gris)">vs <span class="cnt" data-to="50">50</span> €</span></div><p class="nota mt-1">por persona y noche: cada miembro paga menos, pero la habitación rinde más.</p></div>
+      </div>
+      <p class="text-lg mt-10 max-w-2xl" style="color:var(--suave)">Valen más justo en temporada alta. La clave entonces es asegurarlas a tiempo.</p>
+    </section>
+
+    <!-- Bloque 4 -->
+    <section id="b4" class="min-h-screen flex flex-col justify-center px-6 md:px-16 py-20 max-w-5xl mx-auto">
+      <p class="kicker">4 · Cuándo actuar</p>
+      <h2 class="text-3xl md:text-5xl font-bold mt-3 leading-tight">Las familias de verano reservan en <span class="acc">dos olas</span>: enero–febrero y junio–julio.</h2>
+      <p class="text-lg mt-6 max-w-2xl">Mes en que se hizo la reserva, para las llegadas de julio y agosto al Resort. En un nicho, llegar el primero lo es todo: la campaña tiene que estar en la calle antes de cada ola.</p>
+      <div class="chart mt-8" id="c4"></div>
+      <p class="nota mt-3">Fuente: Resort Hotel, llegadas en julio y agosto (con hijos n = 1.146 reservas; sin hijos n = 5.149). % sobre el total de reservas de verano de cada grupo.</p>
+      <div class="mt-10 grid sm:grid-cols-2 gap-6 max-w-3xl">
+        <div><div class="stat acc"><span class="cnt" data-to="45">45</span> %</div><p class="nota mt-1">de las familias de verano aún no había reservado el 31 de mayo. La última hora también es una decisión de marketing.</p></div>
+        <div><div class="stat acc"><span class="cnt" data-to="47">47</span> %</div><p class="nota mt-1">tenía reserva 90 días antes de llegar; a 30 días, el 73 %.</p></div>
+      </div>
+      <p class="text-lg mt-10 max-w-2xl" style="color:var(--suave)">Con esto, el plan casi se escribe solo.</p>
+    </section>
+
+    <!-- Bloque 5 -->
+    <section id="b5" class="min-h-screen flex flex-col justify-center px-6 md:px-16 py-20 max-w-5xl mx-auto">
+      <p class="kicker">5 · Decisión</p>
+      <h2 class="text-3xl md:text-5xl font-bold mt-3 leading-tight">Entonces, ¿qué hago? <span class="acc">Dos campañas y una única estancia</span>.</h2>
+      <p class="text-lg mt-6 max-w-2xl">No se trata de llenar el hotel de familias, sino de ser <b>el mejor hotel para ellas</b>, con el mensaje adecuado y en el momento adecuado.</p>
+      <div class="chart mt-10" id="c5"></div>
+      <ol class="mt-10 grid md:grid-cols-3 gap-8">
+        <li class="reveal"><p class="kicker" style="color:var(--acc)">Enero – febrero</p><h3 class="text-xl font-bold mt-1">Campaña de verano para familias</h3>
+          <p class="mt-2" style="color:var(--suave)">Lanzarla a primeros de enero: en dos meses entra 1 de cada 5 reservas familiares de verano.</p></li>
+        <li class="reveal"><p class="kicker" style="color:var(--acc)">Junio – julio</p><h3 class="text-xl font-bold mt-1">Segunda ola, de última hora</h3>
+          <p class="mt-2" style="color:var(--suave)">1 de cada 3 reservas familiares llega ahora; el 45 % aún no había reservado a final de mayo.</p></li>
+        <li class="reveal"><p class="kicker" style="color:var(--acc)">Julio – agosto</p><h3 class="text-xl font-bold mt-1">Una única estancia, pensada para familias</h3>
+          <p class="mt-2" style="color:var(--suave)">Guardar habitaciones familiares para el verano y venderlas por habitación, no por persona: una sola estancia familiar deja 979 € frente a 724 €, con 3,4 personas por habitación.</p></li>
+      </ol>
+      <p class="text-2xl md:text-3xl font-bold mt-14 max-w-3xl leading-snug">Un nicho pequeño, pero <span class="acc">predecible y valioso</span>. Quien llegue a tiempo puede ser el hotel de referencia para las familias.</p>
+    </section>
+  </main>
+
+  <footer class="px-6 md:px-16 py-10 max-w-5xl mx-auto nota border-t" style="border-color:var(--linea)">
+    <p>Datos: Antonio, N., de Almeida, A. y Nunes, L. (2019). Hotel booking demand datasets. <i>Data in Brief</i>, 22, 41–49. Licencia CC BY 4.0.</p>
+    <p class="mt-1">Limpieza: menos de 5 adultos, niños y bebés; precio diario entre 0 y 1000 €; al menos 1 noche y 1 persona (117.395 reservas). PEC 3 · M2.859 Visualización de datos (UOC).</p>
+  </footer>
+
+  <script>
+  const C = { acc: '#E8590C', gris: '#9AA1AB', tinta: '#1F2430', suave: '#5B6170', linea: '#E6E3DC', fondo: '#FBFAF7' };
+  const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const fmt = d3.formatLocale({ decimal: ',', thousands: '.', grouping: [3], currency: ['', ' €'] });
+  const pct = v => fmt.format('.1f')(v) + ' %';
+  const eur = v => fmt.format(',.0f')(v) + ' €';
+  const num = v => fmt.format(',.0f')(v);
+  const MOTION = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let A = false; // true mientras se dibuja un gráfico por primera vez (con animación)
+
+  /* ---------- Animación: utilidades ---------- */
+  // Dibuja una línea de izquierda a derecha
+  function drawIn(path, delay = 0, dur = 1400) {
+    if (!A) return;
+    const L = path.node().getTotalLength();
+    path.attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L)
+      .transition().delay(delay).duration(dur).ease(d3.easeCubicInOut).attr('stroke-dashoffset', 0)
+      .on('end', function () { d3.select(this).attr('stroke-dasharray', null); });
+  }
+  // Aparece con fundido
+  function fadeIn(sel, delay = 0, dur = 500) {
+    if (!A) return;
+    sel.style('opacity', 0).transition().delay(delay).duration(dur).style('opacity', 1);
+  }
+  // Cuenta un número de 0 a su valor en un nodo de texto
+  function countUp(node, to, dec = 0, dur = 1200, delay = 0, fmtFn) {
+    const f = fmtFn || (v => fmt.format(`,.${dec}f`)(v));
+    if (!MOTION) { node.textContent = f(to); return; }
+    d3.select(node).text(f(0)).transition().delay(delay).duration(dur).ease(d3.easeCubicOut)
+      .tween('text', () => t => { node.textContent = f(to * t); });
+  }
+
+  // Tooltip compartido
+  const tip = d3.select('#tip');
+  function showTip(ev, html) {
+    tip.html(html).style('opacity', 1);
+    const w = tip.node().offsetWidth, x = Math.min(ev.clientX + 14, innerWidth - w - 8);
+    tip.style('left', x + 'px').style('top', (ev.clientY + 14) + 'px');
+  }
+  const hideTip = () => tip.style('opacity', 0);
+  const dot = c => `<i style="display:inline-block;width:.6rem;height:.6rem;border-radius:2px;background:${c};margin-right:.35rem"></i>`;
+
+  function frame(sel, h, m) {
+    const el = document.querySelector(sel);
+    el.innerHTML = '';
+    const W = Math.max(320, el.clientWidth);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${h}`).attr('role', 'img');
+    return { svg, W, H: h, w: W - m.l - m.r, h: h - m.t - m.b, g: svg.append('g').attr('transform', `translate(${m.l},${m.t})`) };
+  }
+  function dataTable(sel, cols, rows) {
+    const d = d3.select(sel).append('details').attr('class', 'nota mt-2');
+    d.append('summary').text('Ver los datos en tabla');
+    const t = d.append('table').attr('class', 'datos');
+    t.append('tr').selectAll('th').data(cols).join('th').text(c => c);
+    t.selectAll('tr.r').data(rows).join('tr').attr('class', 'r').selectAll('td').data(r => r).join('td').text(v => v);
+  }
+  const small = () => innerWidth < 640;
+  const mlab = d => small() ? MES[d - 1][0].toUpperCase() : MES[d - 1];
+
+  /* ---------- Revelado de textos y cifras al hacer scroll ---------- */
+  document.querySelectorAll('main section > *:not(.chart)').forEach(e => e.classList.add('reveal'));
+  const revObs = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in');
+    e.target.querySelectorAll('.cnt').forEach((n, i) => {
+      if (n.dataset.done) return; n.dataset.done = 1;
+      countUp(n, +n.dataset.to, +(n.dataset.dec || 0), 1300, 150 + i * 120);
+    });
+    revObs.unobserve(e.target);
+  }), { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach(e => revObs.observe(e));
+  // Cifras dentro de títulos que ya están revelados en la carga
+  document.querySelectorAll('.cnt').forEach(n => { if (!n.closest('.reveal')) revObs.observe(n); });
+
+  /* ---------- Carga de datos y gráficos (se dibujan al entrar en pantalla) ---------- */
+  Promise.all([
+    d3.csv('data/p1_reservas_grupo_hotel.csv', d3.autoType),
+    d3.csv('data/resort_familias_mes.csv', d3.autoType),
+    d3.csv('data/p2_llegadas_mes.csv', d3.autoType),
+    d3.csv('data/p2_llegadas_mes_2016.csv', d3.autoType),
+    d3.csv('data/resort_ingreso_mes_grupo.csv', d3.autoType),
+    d3.csv('data/resort_verano_mes_reserva.csv', d3.autoType),
+    d3.csv('data/resort_verano_antelacion.csv', d3.autoType),
+  ]).then(([p1, famMes, lleg, lleg16, ingMes, verMes]) => {
+    const charts = {
+      c1: () => c1(p1, famMes), c2: () => c2(lleg, lleg16), c3: () => c3(ingMes),
+      c4: () => c4(verMes), c5: () => c5(verMes),
+    };
+    const seen = new Set();
+    const obs = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting || seen.has(e.target.id)) return;
+      seen.add(e.target.id);
+      A = MOTION; charts[e.target.id](); A = false;
+      obs.unobserve(e.target);
+    }), { threshold: 0.3 });
+    Object.keys(charts).forEach(id => obs.observe(document.getElementById(id)));
+    c2._redraw = () => { A = MOTION; charts.c2(); A = false; };
+    let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => seen.forEach(id => charts[id]()), 150); });
+  }).catch(err => { console.error(err); document.querySelectorAll('.chart').forEach(e => e.textContent = 'No se pudieron cargar los datos.'); });
+
+  /* ---------- 1 · Peso en número vs. en ingresos ---------- */
+  function c1(p1, famMes) {
+    const tot = d3.sum(p1, d => d.reservas), con = d3.sum(p1.filter(d => d.grupo === 'Con hijos'), d => d.reservas);
+    const est = d3.sum(famMes, d => d.estancias), estF = d3.sum(famMes, d => d.estancias_familias);
+    const ing = d3.sum(famMes, d => d.ingresos), ingF = d3.sum(famMes, d => d.ingresos_familias);
+    const rows = [
+      { k: 'Reservas · dos hoteles', v: con / tot * 100, n: `${num(con)} de ${num(tot)} reservas` },
+      { k: 'Estancias · Resort', v: estF / est * 100, n: `${num(estF)} de ${num(est)} estancias` },
+      { k: 'Ingresos · Resort', v: ingF / ing * 100, n: `${eur(ingF)} de ${eur(ing)}` },
+    ];
+    const sm = small(), m = { t: 10, r: 10, b: 30, l: sm ? 10 : 190 };
+    const f = frame('#c1', sm ? 250 : 210, m);
+    f.svg.attr('aria-label', 'Peso de las familias con hijos en reservas, estancias e ingresos');
+    const x = d3.scaleLinear([0, 100], [0, f.w]);
+    const y = d3.scaleBand(rows.map(d => d.k), [0, f.h]).padding(sm ? .55 : .35);
+    const row = f.g.selectAll('g.row').data(rows).join('g').attr('class', 'row').attr('transform', d => `translate(0,${y(d.k)})`);
+    const bh = y.bandwidth();
+    const bar = row.append('rect').attr('width', d => x(d.v)).attr('height', bh).attr('rx', 4).attr('fill', C.acc);
+    const lab = row.append('text').attr('x', d => x(d.v) + 8).attr('y', bh / 2).attr('dy', '.35em').attr('font-weight', 700).attr('font-size', 15).text(d => pct(d.v));
+    if (sm) row.append('text').attr('y', -6).attr('font-size', 13).attr('fill', C.suave).text(d => d.k);
+    else row.append('text').attr('x', -12).attr('y', bh / 2).attr('dy', '.35em').attr('text-anchor', 'end').attr('font-size', 14).text(d => d.k);
+    if (A) {
+      // La barra naranja crece; cada fila entra un poco después para marcar el salto de 7,9 % a 15,2 %
+      bar.attr('width', 0).transition().delay((d, i) => 300 + i * 450).duration(1000).ease(d3.easeCubicOut).attr('width', d => x(d.v));
+      lab.attr('x', 8).style('opacity', 0).transition().delay((d, i) => 300 + i * 450).duration(1000).ease(d3.easeCubicOut)
+        .attr('x', d => x(d.v) + 8).style('opacity', 1)
+        .tween('text', function (d) { const n = this; return t => { n.textContent = pct(d.v * t); }; });
+    }
+    row.append('rect').attr('width', f.w).attr('height', bh).attr('fill', 'transparent')
+      .on('mousemove', (ev, d) => showTip(ev, `<b>${d.k}</b><br>${dot(C.acc)}Con hijos: ${pct(d.v)}<br>${d.n}`)).on('mouseleave', hideTip);
+    f.g.append('g').attr('class', 'axis').attr('transform', `translate(0,${f.h})`).call(d3.axisBottom(x).ticks(5).tickFormat(d => d + ' %').tickSize(0).tickPadding(8)).select('.domain').remove();
+    dataTable('#c1', ['Medida', '% con hijos', 'Detalle'], rows.map(d => [d.k, pct(d.v), d.n]));
+  }
+
+  /* ---------- 2 · Llegadas por mes ---------- */
+  let periodo = '2016';
+  document.querySelectorAll('#b2 .btn').forEach(b => b.addEventListener('click', () => {
+    periodo = b.dataset.p;
+    document.querySelectorAll('#b2 .btn').forEach(o => o.setAttribute('aria-pressed', o === b));
+    c2._redraw && c2._redraw();
+  }));
+  function c2(lleg, lleg16) {
+    const data = periodo === '2016' ? lleg16 : lleg;
+    const nC = d => num(d3.sum(d.filter(r => r.grupo === 'Con hijos'), r => r.llegadas)), nS = d => num(d3.sum(d.filter(r => r.grupo === 'Sin hijos'), r => r.llegadas));
+    document.getElementById('c2-nota').textContent = periodo === '2016'
+      ? `Fuente: dos hoteles, estancias no canceladas con llegada en 2016 (con hijos n = ${nC(lleg16)}; sin hijos n = ${nS(lleg16)}). 2016 es el único año completo: 2015 y 2017 solo tienen parte del año y sobrerrepresentan el verano.`
+      : `Fuente: dos hoteles, estancias no canceladas jul 2015 – ago 2017 (con hijos n = ${nC(lleg)}; sin hijos n = ${nS(lleg)}). Ojo: julio y agosto aparecen tres veces y el resto de meses solo dos.`;
+    const sm = small(), m = { t: 20, r: sm ? 70 : 90, b: 30, l: 40 };
+    const f = frame('#c2', sm ? 300 : 380, m);
+    f.svg.attr('aria-label', '% de llegadas del año por mes, con hijos frente a sin hijos');
+    const x = d3.scalePoint(d3.range(1, 13), [0, f.w]);
+    const y = d3.scaleLinear([0, 25], [f.h, 0]);
+    const band = f.g.append('rect').attr('x', x(7) - 10).attr('width', x(8) - x(7) + 20).attr('height', f.h).attr('fill', C.acc).attr('opacity', .07);
+    const bandT = f.g.append('text').attr('x', (x(7) + x(8)) / 2).attr('y', -6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', C.suave).text('vacaciones escolares');
+    f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-f.w).tickFormat(''));
+    f.g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(d => d + ' %').tickSize(0).tickPadding(6)).select('.domain').remove();
+    f.g.append('g').attr('class', 'axis').attr('transform', `translate(0,${f.h})`).call(d3.axisBottom(x).tickFormat(mlab).tickSize(0).tickPadding(8)).select('.domain').remove();
+    const line = d3.line().x(d => x(d.mes)).y(d => y(d.pct)).curve(d3.curveMonotoneX);
+    const groups = d3.group(data, d => d.grupo);
+    // Primero el contexto (gris), después la historia (naranja)
+    ['Sin hijos', 'Con hijos'].forEach((g, i) => {
+      const s = groups.get(g), col = g === 'Con hijos' ? C.acc : C.gris;
+      const p = f.g.append('path').datum(s).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', g === 'Con hijos' ? 3 : 2);
+      drawIn(p, i * 900, i ? 1500 : 900);
+    });
+    const ann = f.g.append('g');
+    const yc = y(groups.get('Con hijos')[11].pct), ys = y(groups.get('Sin hijos')[11].pct);
+    const gap = 16, mid = (yc + ys) / 2, dir = yc <= ys ? -1 : 1;
+    const [lc, ls] = Math.abs(yc - ys) >= gap ? [yc, ys] : [mid + dir * gap / 2, mid - dir * gap / 2];
+    ann.append('text').attr('x', f.w + 8).attr('y', ls).attr('dy', '.35em').attr('font-size', 13).text('Sin hijos');
+    ann.append('text').attr('x', f.w + 8).attr('y', lc).attr('dy', '.35em').attr('font-size', 13).attr('font-weight', 700).text('Con hijos');
+    const ago = groups.get('Con hijos').find(d => d.mes === 8), agoS = groups.get('Sin hijos').find(d => d.mes === 8);
+    const pk = ann.append('g');
+    pk.append('circle').attr('cx', x(8)).attr('cy', y(ago.pct)).attr('r', 5).attr('fill', C.acc).attr('stroke', C.fondo).attr('stroke-width', 2);
+    pk.append('text').attr('x', x(8) + (sm ? -8 : 10)).attr('y', y(ago.pct) + (sm ? -12 : 0)).attr('dy', '.35em').attr('text-anchor', sm ? 'end' : 'start').attr('font-size', 13).attr('font-weight', 700)
+      .text(`Agosto: ${pct(ago.pct)}`);
+    if (!sm) ann.append('text').attr('x', x(8) - 8).attr('y', y(agoS.pct) - 10).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', C.suave).text(`sin hijos: ${pct(agoS.pct)}`);
+    if (A) {
+      band.attr('opacity', 0).transition().delay(1500).duration(600).attr('opacity', .07);
+      fadeIn(bandT, 1500); fadeIn(ann, 2300, 600);
+      // El pico "late" una vez para llevar la vista a agosto
+      pk.select('circle').attr('r', 0).transition().delay(2300).duration(500).ease(d3.easeBackOut.overshoot(3)).attr('r', 7).transition().duration(300).attr('r', 5);
+    }
+    const cross = f.g.append('line').attr('y1', 0).attr('y2', f.h).attr('stroke', C.tinta).attr('stroke-opacity', .25).style('display', 'none');
+    f.g.append('rect').attr('width', f.w).attr('height', f.h).attr('fill', 'transparent')
+      .on('mousemove', ev => {
+        const [mx] = d3.pointer(ev), mes = d3.range(1, 13).reduce((a, b) => Math.abs(x(b) - mx) < Math.abs(x(a) - mx) ? b : a);
+        cross.attr('x1', x(mes)).attr('x2', x(mes)).style('display', null);
+        const c = groups.get('Con hijos').find(d => d.mes === mes), s = groups.get('Sin hijos').find(d => d.mes === mes);
+        showTip(ev, `<b>${MES[mes - 1]}</b><br>${dot(C.acc)}Con hijos: ${pct(c.pct)} (${num(c.llegadas)})<br>${dot(C.gris)}Sin hijos: ${pct(s.pct)} (${num(s.llegadas)})`);
+      }).on('mouseleave', () => { cross.style('display', 'none'); hideTip(); });
+    dataTable('#c2', ['Mes', 'Con hijos', 'Sin hijos'], d3.range(1, 13).map(mm => [MES[mm - 1], pct(groups.get('Con hijos').find(d => d.mes === mm).pct), pct(groups.get('Sin hijos').find(d => d.mes === mm).pct)]));
+  }
+
+  /* ---------- 3 · Ingreso por estancia ---------- */
+  function c3(ing) {
+    const sm = small(), m = { t: 30, r: sm ? 70 : 90, b: 30, l: 52 };
+    const f = frame('#c3', sm ? 300 : 380, m);
+    f.svg.attr('aria-label', 'Ingreso mediano por estancia según mes de llegada, con hijos frente a sin hijos');
+    const x = d3.scalePoint(d3.range(1, 13), [0, f.w]);
+    const y = d3.scaleLinear([0, 1100], [f.h, 0]);
+    const band = f.g.append('rect').attr('x', x(7) - 10).attr('width', x(8) - x(7) + 20).attr('height', f.h).attr('fill', C.acc).attr('opacity', .07);
+    f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-f.w).tickFormat(''));
+    f.g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(5).tickFormat(d => num(d) + ' €').tickSize(0).tickPadding(6)).select('.domain').remove();
+    f.g.append('g').attr('class', 'axis').attr('transform', `translate(0,${f.h})`).call(d3.axisBottom(x).tickFormat(mlab).tickSize(0).tickPadding(8)).select('.domain').remove();
+    const G = d3.group(ing, d => d.grupo);
+    const verano = g => { const s = G.get(g).filter(d => d.mes === 7 || d.mes === 8); return d3.sum(s, d => d.estancias * d.ingreso_estancia_mediana) / d3.sum(s, d => d.estancias); };
+    const vc = verano('Con hijos'), vs = verano('Sin hijos');
+    // Brechas mes a mes (dumbbell): crecen desde la línea gris hacia la naranja
+    const gaps = f.g.append('g');
+    d3.range(1, 13).forEach((mm, i) => {
+      const a = G.get('Con hijos').find(d => d.mes === mm), b = G.get('Sin hijos').find(d => d.mes === mm);
+      const l = gaps.append('line').attr('x1', x(mm)).attr('x2', x(mm)).attr('y1', y(a.ingreso_estancia_mediana)).attr('y2', y(b.ingreso_estancia_mediana)).attr('stroke', C.linea).attr('stroke-width', 2);
+      if (A) l.attr('y1', y(b.ingreso_estancia_mediana)).transition().delay(1900 + i * 60).duration(500).attr('y1', y(a.ingreso_estancia_mediana));
+    });
+    const line = d3.line().x(d => x(d.mes)).y(d => y(d.ingreso_estancia_mediana)).curve(d3.curveMonotoneX);
+    const ann = f.g.append('g');
+    ['Sin hijos', 'Con hijos'].forEach((g, i) => {
+      const s = G.get(g), col = g === 'Con hijos' ? C.acc : C.gris;
+      const p = f.g.append('path').datum(s).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', g === 'Con hijos' ? 3 : 2);
+      drawIn(p, i * 900, i ? 1300 : 900);
+      const dots = f.g.selectAll(null).data(s).join('circle').attr('cx', d => x(d.mes)).attr('cy', d => y(d.ingreso_estancia_mediana)).attr('r', 4).attr('fill', col).attr('stroke', C.fondo).attr('stroke-width', 2);
+      if (A) dots.attr('r', 0).transition().delay((d, j) => i * 900 + j * (i ? 108 : 75)).duration(250).attr('r', 4);
+      const last = s[s.length - 1];
+      ann.append('text').attr('x', f.w + 8).attr('y', y(last.ingreso_estancia_mediana)).attr('dy', g === 'Con hijos' ? '-.2em' : '.9em').attr('font-size', 13).attr('font-weight', g === 'Con hijos' ? 700 : 400).text(g);
+    });
+    const head = ann.append('text').attr('x', (x(7) + x(8)) / 2).attr('y', -12).attr('text-anchor', 'middle').attr('font-size', 13).attr('font-weight', 700)
+      .text(`jul–ago: ${eur(vc)} vs ${eur(vs)}`);
+    if (A) {
+      band.attr('opacity', 0).transition().delay(2000).duration(600).attr('opacity', .07);
+      fadeIn(ann, 2200, 600);
+      head.transition().delay(2200).duration(1200).tween('text', function () { const n = this; return t => { n.textContent = `jul–ago: ${eur(vc * t)} vs ${eur(vs * t)}`; }; });
+    }
+    const cross = f.g.append('line').attr('y1', 0).attr('y2', f.h).attr('stroke', C.tinta).attr('stroke-opacity', .25).style('display', 'none');
+    f.g.append('rect').attr('width', f.w).attr('height', f.h).attr('fill', 'transparent')
+      .on('mousemove', ev => {
+        const [mx] = d3.pointer(ev), mm = d3.range(1, 13).reduce((a, b) => Math.abs(x(b) - mx) < Math.abs(x(a) - mx) ? b : a);
+        cross.attr('x1', x(mm)).attr('x2', x(mm)).style('display', null);
+        const a = G.get('Con hijos').find(d => d.mes === mm), b = G.get('Sin hijos').find(d => d.mes === mm);
+        showTip(ev, `<b>${MES[mm - 1]}</b> · ingreso mediano por estancia<br>${dot(C.acc)}Con hijos: ${eur(a.ingreso_estancia_mediana)} · ${fmt.format('.1f')(a.personas_media)} pers.<br>${dot(C.gris)}Sin hijos: ${eur(b.ingreso_estancia_mediana)} · ${fmt.format('.1f')(b.personas_media)} pers.`);
+      }).on('mouseleave', () => { cross.style('display', 'none'); hideTip(); });
+    dataTable('#c3', ['Mes', 'Con hijos (€)', 'Sin hijos (€)', 'Pers. con', 'Pers. sin'], d3.range(1, 13).map(mm => {
+      const a = G.get('Con hijos').find(d => d.mes === mm), b = G.get('Sin hijos').find(d => d.mes === mm);
+      return [MES[mm - 1], num(a.ingreso_estancia_mediana), num(b.ingreso_estancia_mediana), fmt.format('.1f')(a.personas_media), fmt.format('.1f')(b.personas_media)];
+    }));
+  }
+
+  /* ---------- 4 · Mes de reserva para el verano ---------- */
+  const ORDEN = [9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8];
+  function c4(ver) {
+    const sm = small(), m = { t: 50, r: 10, b: 30, l: 40 };
+    const f = frame('#c4', sm ? 320 : 400, m);
+    f.svg.attr('aria-label', '% de reservas de verano según el mes en que se hicieron');
+    const x = d3.scaleBand(ORDEN, [0, f.w]).paddingInner(.25).paddingOuter(.1);
+    const xi = d3.scaleBand(['Con hijos', 'Sin hijos'], [0, x.bandwidth()]).padding(.08);
+    const y = d3.scaleLinear([0, 22], [f.h, 0]);
+    const waves = f.g.append('g');
+    const wave = (a, b, txt, k) => {
+      const x0 = x(a) - 4, x1 = x(b) + x.bandwidth() + 4, w = waves.append('g');
+      w.append('rect').attr('x', x0).attr('width', x1 - x0).attr('y', -20).attr('height', f.h + 20).attr('fill', C.acc).attr('opacity', .07).attr('rx', 6);
+      w.append('text').attr('x', (x0 + x1) / 2).attr('y', -28).attr('text-anchor', 'middle').attr('font-size', sm ? 11 : 13).attr('font-weight', 700).text(txt);
+      fadeIn(w, 1700 + k * 500, 600);
+    };
+    const s = g => ver.filter(d => d.grupo === 'Con hijos' && g.includes(d.mes_reserva));
+    wave(1, 2, `1.ª ola: ${pct(d3.sum(s([1, 2]), d => d.pct))}`, 0);
+    wave(6, 7, `2.ª ola: ${pct(d3.sum(s([6, 7]), d => d.pct))}`, 1);
+    f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(4).tickSize(-f.w).tickFormat(''));
+    f.g.append('g').attr('class', 'axis').call(d3.axisLeft(y).ticks(4).tickFormat(d => d + ' %').tickSize(0).tickPadding(6)).select('.domain').remove();
+    f.g.append('g').attr('class', 'axis').attr('transform', `translate(0,${f.h})`).call(d3.axisBottom(x).tickFormat(mlab).tickSize(0).tickPadding(8)).select('.domain').remove();
+    const barPath = (d, v) => { const x0 = x(d.mes_reserva) + xi(d.grupo), w = xi.bandwidth(), y0 = y(v), r = Math.min(4, w / 2, f.h - y0);
+      return `M${x0},${f.h}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + w - r}Q${x0 + w},${y0} ${x0 + w},${y0 + r}V${f.h}Z`; };
+    const bars = f.g.selectAll('path.bar').data(ver).join('path').attr('class', 'bar').attr('d', d => barPath(d, d.pct))
+      .attr('fill', d => d.grupo === 'Con hijos' ? C.acc : C.gris);
+    // Las barras crecen en orden cronológico, de septiembre a agosto, como se van llenando las reservas
+    if (A) bars.attr('d', d => barPath(d, 0)).transition().delay(d => ORDEN.indexOf(d.mes_reserva) * 110).duration(700).ease(d3.easeCubicOut)
+      .attrTween('d', d => t => barPath(d, d.pct * t));
+    const xc = x(5) + x.bandwidth() + (x.step() - x.bandwidth()) / 2;
+    const cut = f.g.append('g');
+    cut.append('line').attr('x1', xc).attr('x2', xc).attr('y1', y(20)).attr('y2', f.h).attr('stroke', C.tinta).attr('stroke-dasharray', '3 3');
+    const cum = ver.find(d => d.grupo === 'Con hijos' && d.mes_reserva === 5).pct_acumulado;
+    cut.append('text').attr('x', xc - 6).attr('y', y(20)).attr('dy', '.8em').attr('text-anchor', 'end').attr('font-size', 12).attr('fill', C.suave)
+      .text(`31 may: falta el ${fmt.format('.0f')(100 - cum)} %`);
+    fadeIn(cut, 2800, 600);
+    f.g.selectAll('rect.hit').data(ORDEN).join('rect').attr('class', 'hit').attr('x', d => x(d) - (x.step() - x.bandwidth()) / 2).attr('width', x.step()).attr('height', f.h).attr('fill', 'transparent')
+      .on('mousemove', (ev, mm) => {
+        const a = ver.find(d => d.grupo === 'Con hijos' && d.mes_reserva === mm), b = ver.find(d => d.grupo === 'Sin hijos' && d.mes_reserva === mm);
+        showTip(ev, `<b>Reservado en ${MES[mm - 1]}</b><br>${dot(C.acc)}Con hijos: ${pct(a.pct)} (${num(a.reservas)}) · acum. ${pct(a.pct_acumulado)}<br>${dot(C.gris)}Sin hijos: ${pct(b.pct)} (${num(b.reservas)}) · acum. ${pct(b.pct_acumulado)}`);
+      }).on('mouseleave', hideTip);
+    d3.select('#c4').append('p').attr('class', 'mt-3').html(`<span class="chip"><i style="background:${C.acc}"></i>Con hijos</span> &nbsp; <span class="chip"><i style="background:${C.gris}"></i>Sin hijos</span>`);
+    dataTable('#c4', ['Mes de reserva', 'Con hijos', 'Acum.', 'Sin hijos', 'Acum.'], ORDEN.map(mm => {
+      const a = ver.find(d => d.grupo === 'Con hijos' && d.mes_reserva === mm), b = ver.find(d => d.grupo === 'Sin hijos' && d.mes_reserva === mm);
+      return [MES[mm - 1], pct(a.pct), pct(a.pct_acumulado), pct(b.pct), pct(b.pct_acumulado)];
+    }));
+  }
+
+  /* ---------- 5 · Calendario de acciones (síntesis, sin datos nuevos) ---------- */
+  function c5(ver) {
+    const sm = small(), m = { t: 64, r: 10, b: 30, l: 10 };
+    const f = frame('#c5', sm ? 210 : 220, m);
+    f.svg.attr('aria-label', 'Calendario de acciones de septiembre a agosto sobre las reservas familiares de verano');
+    const x = d3.scaleBand(ORDEN, [0, f.w]).paddingInner(.15);
+    const con = ver.filter(d => d.grupo === 'Con hijos');
+    const y = d3.scaleLinear([0, 20], [f.h, 0]);
+    const bars = f.g.selectAll('rect.b').data(con).join('rect').attr('class', 'b').attr('x', d => x(d.mes_reserva)).attr('width', x.bandwidth())
+      .attr('y', d => y(d.pct)).attr('height', d => f.h - y(d.pct)).attr('rx', 3).attr('fill', C.acc).attr('opacity', .25);
+    if (A) bars.attr('y', f.h).attr('height', 0).transition().delay((d, i) => i * 60).duration(600).attr('y', d => y(d.pct)).attr('height', d => f.h - y(d.pct));
+    f.g.append('g').attr('class', 'axis').attr('transform', `translate(0,${f.h})`).call(d3.axisBottom(x).tickFormat(mlab).tickSize(0).tickPadding(8)).select('.domain').remove();
+    const acts = [
+      { a: 1, b: 2, t: 'Campaña 1', s: 'Ola 1', r: 0 },
+      { a: 6, b: 7, t: 'Campaña 2', s: 'Ola 2', r: 0 },
+      { a: 7, b: 8, t: 'Estancia familiar', s: 'Estancia', r: 1 },
+    ];
+    acts.forEach((d, i) => {
+      const x0 = x(d.a), x1 = x(d.b) + x.bandwidth(), yy = -48 + d.r * 26, g = f.g.append('g');
+      g.append('rect').attr('x', x0).attr('y', yy).attr('width', x1 - x0).attr('height', 20).attr('rx', 10).attr('fill', d.r ? C.tinta : C.acc);
+      g.append('text').attr('x', (x0 + x1) / 2).attr('y', yy + 10).attr('dy', '.35em').attr('text-anchor', 'middle').attr('font-size', sm ? 10 : 12).attr('font-weight', 600).style('fill', '#fff').text(sm ? d.s : d.t);
+      if (A) {
+        // Cada acción "se coloca" sobre su mes, en el orden del calendario
+        g.style('opacity', 0).attr('transform', 'translate(0,-12)')
+          .transition().delay(900 + i * 450).duration(500).ease(d3.easeBackOut).style('opacity', 1).attr('transform', 'translate(0,0)');
+      }
+    });
+    d3.select('#c5').append('p').attr('class', 'nota mt-2').text('Barras de fondo: % de las reservas familiares de verano hechas en cada mes (las mismas del bloque 4, sin datos nuevos).');
+  }
+  </script>
+</body>
+</html>

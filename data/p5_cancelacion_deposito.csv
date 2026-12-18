@@ -1,0 +1,7 @@
+deposit_type,grupo,reservas,canceladas,tasa_cancel
+No Deposit,Con hijos,9209,3243,35.22
+No Deposit,Sin hijos,93438,26237,28.08
+Non Refund,Con hijos,6,3,50
+Non Refund,Sin hijos,14580,14490,99.38
+Refundable,Con hijos,4,3,75
+Refundable,Sin hijos,158,33,20.89

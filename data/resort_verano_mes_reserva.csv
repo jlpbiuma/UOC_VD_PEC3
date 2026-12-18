@@ -1,0 +1,25 @@
+grupo,mes_reserva,reservas,pct,pct_acumulado
+Con hijos,9,11,0.96,0.96
+Con hijos,10,21,1.83,2.79
+Con hijos,11,27,2.36,5.15
+Con hijos,12,39,3.4,8.55
+Con hijos,1,112,9.77,18.32
+Con hijos,2,136,11.87,30.19
+Con hijos,3,91,7.94,38.13
+Con hijos,4,81,7.07,45.2
+Con hijos,5,108,9.42,54.62
+Con hijos,6,187,16.32,70.94
+Con hijos,7,193,16.84,87.78
+Con hijos,8,140,12.22,100
+Sin hijos,9,63,1.22,1.22
+Sin hijos,10,89,1.73,2.95
+Sin hijos,11,98,1.9,4.86
+Sin hijos,12,94,1.83,6.68
+Sin hijos,1,563,10.93,17.62
+Sin hijos,2,454,8.82,26.43
+Sin hijos,3,433,8.41,34.84
+Sin hijos,4,342,6.64,41.48
+Sin hijos,5,524,10.18,51.66
+Sin hijos,6,804,15.61,67.28
+Sin hijos,7,1037,20.14,87.42
+Sin hijos,8,648,12.58,100

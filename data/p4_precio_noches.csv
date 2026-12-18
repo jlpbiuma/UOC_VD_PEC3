@@ -1,0 +1,5 @@
+hotel,grupo,estancias,adr_mediana,adr_p25,adr_p75,adr_persona_mediana,adr_persona_adultos_mediana,noches_mediana,noches_media,gasto_total_mediano
+City Hotel,Con hijos,3480,144,109.8,183.5425,44.67,45.23,3,3.13,384.26
+City Hotel,Sin hijos,41637,99,80,123.3,55.33,55.33,3,2.94,260.26
+Resort Hotel,Con hijos,2490,148.37,95,202,43.47,45.5,4,4.46,571.46
+Resort Hotel,Sin hijos,25779,70,48,109,41,41,3,4.18,240
